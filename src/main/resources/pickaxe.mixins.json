@@ -8,6 +8,7 @@
     "HandledScreenMixin",
     "InGameHudMixin",
     "ExperienceBarMixin",
+    "ContextualBarMixin",
     "PlayerHudListMixin",
     "ChatHudMixin",
     "OtherClientPlayerEntityMixin",
