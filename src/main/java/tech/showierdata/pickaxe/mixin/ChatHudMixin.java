@@ -3,11 +3,14 @@ package tech.showierdata.pickaxe.mixin;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.function.Function;
-import net.minecraft.client.GuiMessage;
-import net.minecraft.client.GuiMessageTag;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.client.multiplayer.chat.GuiMessageSource;
+import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
+
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -36,21 +39,15 @@ public abstract class ChatHudMixin {
 
     
     @ModifyVariable(
-        method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;ILnet/minecraft/client/GuiMessageTag;Z)V",
+        method = "addMessageToDisplayQueue",
         at = @At("HEAD"),
         argsOnly = true
     )
-    private Component stackMessages(Component message, Component parameterMessage, MessageSignature data, int ticks, GuiMessageTag indicator, boolean refreshing) {
+    private GuiMessage stackMessages(final GuiMessage message) {
         if (!Options.getInstance().msgStackConfig.enabled) return message;
-        
-        /*
-         * If we are refreshing, it's probably our own doing
-         * Don't want to cause and infinite loop :O
-         */
-        if (refreshing) return message;
 
         // Timestamps are removed to compare texts (otherwise none would match)
-        Component withoutTimestamps = Regexps.removeTimestamps(message);
+        Component withoutTimestamps = Regexps.removeTimestamps(message.content());
 
         Component prevMessage = prevText;
         prevText = withoutTimestamps;
@@ -71,7 +68,7 @@ public abstract class ChatHudMixin {
 
             // Undo changes
             Component contentWithoutOccurrences = stack.removeStackMods(chatHudLine.content());
-            Component textWithoutOccurrences = stack.removeStackMods(message);
+            Component textWithoutOccurrences = stack.removeStackMods(message.content());
 
             // Test if they are equal
             if (contentWithoutOccurrences.equals(textWithoutOccurrences)) {
@@ -83,7 +80,13 @@ public abstract class ChatHudMixin {
         }
 
         this.count++;
-        return message.copy().append(" " + stack.getBorderString(count));
+        return new GuiMessage(
+            message.addedTime(), 
+            message.content().copy().append(" " + stack.getBorderString(count)),
+            message.signature(),
+            message.source(),
+            message.tag()
+        );
     }
 
     @Inject(method = "clearMessages", at = @At("RETURN"))

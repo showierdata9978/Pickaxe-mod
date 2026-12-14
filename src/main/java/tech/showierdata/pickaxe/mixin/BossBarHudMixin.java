@@ -16,6 +16,7 @@ import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.components.LerpingBossEvent;
+
 @Mixin(BossHealthOverlay.class) //
 public class BossBarHudMixin implements IBossBarHudMixin {
 
@@ -28,7 +29,7 @@ public class BossBarHudMixin implements IBossBarHudMixin {
 		return events;
 	}
 
-	@ModifyVariable(method = "render(Lnet/minecraft/client/gui/GuiGraphics;)V", ordinal = 0, at = @At(value = "STORE", ordinal = 0))
+	@ModifyVariable(method = "extractRenderState", ordinal = 0, at = @At(value = "STORE", ordinal = 0))
 	public Iterator<LerpingBossEvent> bossBarFix(Iterator<LerpingBossEvent> var4) {
 		if (!Pickaxe.getInstance().isInPickaxe()) { return var4; }
 

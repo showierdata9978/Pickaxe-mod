@@ -7,9 +7,9 @@
     "ClientPlayNetworkHandlerMixin",
     "HandledScreenMixin",
     "InGameHudMixin",
+    "ExperienceBarMixin",
     "PlayerHudListMixin",
     "ChatHudMixin",
-    "TextFieldMixin",
     "OtherClientPlayerEntityMixin",
     "PlayerHudClassMixin",
     "SoundMixin"

@@ -33,7 +33,7 @@ public class MDTConfig {
 	public int getMoonDoorTime() {
 		Minecraft client = Minecraft.getInstance();
         assert client.level != null;
-        int ctime = (int)((MOON_TIME - client.level.getDayTime()) % 24000L);
+        int ctime = (int)((MOON_TIME - client.level.getOverworldClockTime()) % 24000L);
 		if (ctime < -MOON_TICK_SPEED) ctime += 24000; // You can get negative numbers, which is not useful >:(
 		return Math.floorDiv(ctime, MOON_TICK_SPEED);
 	}

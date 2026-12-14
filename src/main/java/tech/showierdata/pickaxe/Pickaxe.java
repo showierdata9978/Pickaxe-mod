@@ -1,11 +1,10 @@
 package tech.showierdata.pickaxe;
 
-import imgui.ImGui;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
@@ -13,27 +12,37 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.LerpingBossEvent;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.TransferState;
 import net.minecraft.client.multiplayer.ServerData.Type;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.client.renderer.item.ItemModels;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.CommonColors;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import org.lwjgl.glfw.GLFW;
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -47,13 +56,13 @@ import tech.showierdata.pickaxe.server.Ad;
 import tech.showierdata.pickaxe.server.CommandHelper;
 import tech.showierdata.pickaxe.server.Plot;
 import tech.showierdata.pickaxe.server.Regexps;
-import tech.showierdata.pickaxe.ui.NoteEditor;
-import xyz.breadloaf.imguimc.Imguimc;
 
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Gatherer;
+import java.util.stream.Stream;
 
 import static tech.showierdata.pickaxe.Constants.HOTBAR_DIFFERENCE;
 
@@ -73,11 +82,14 @@ public class Pickaxe implements ModInitializer {
 	public boolean bossbarFound = true;
 
 
-	public static final ResourceLocation COLORS = new ResourceLocation("pickaxe", "textures/gui/colors.png");
-	public NoteEditor noteEditor;
+	public static final @NonNull Identifier COLORS = Pickaxe.id("textures/gui/colors.png");
 
 	public static Pickaxe getInstance() {
 		return instance;
+	}
+
+	public static @NonNull Identifier id(@NonNull String name) {
+		return Identifier.fromNamespaceAndPath("pickaxe", name);
 	}
 
 	public static PickaxeCommand[] getCommands() {
@@ -211,7 +223,7 @@ public class Pickaxe implements ModInitializer {
 		return status;
 	}
 
-	private void drawCords(GuiGraphics context, Font renderer) {
+	private void drawCords(GuiGraphicsExtractor context, Font renderer) {
 			if (!Options.getInstance().showCords) {
 				return;
 			}
@@ -232,7 +244,7 @@ public class Pickaxe implements ModInitializer {
 			for (int i = 0; i < lines.length; i++) {
 				String line = lines[i];
 				int y = 3 + (i * (renderer.lineHeight + 1));
-				context.drawString(renderer, line, x - 3, y, 0xFFFFFF);
+				context.text(renderer, line, x - 3, y, 0xFFFFFF);
 			}
 	}
 
@@ -250,7 +262,6 @@ public class Pickaxe implements ModInitializer {
 
 		LOGGER.info(String.format("Starting %s....", Constants.PICKAXE_STRING));
 
-		this.noteEditor = new NoteEditor(this);
 		register_callbacks();
 
 		// send a get request to https://api.modrinth.com/v2/project/{id|slug}/version
@@ -274,14 +285,14 @@ public class Pickaxe implements ModInitializer {
 	}
 
 	// Utility method for drawing text on the bar
-	private void drawTextOnBar(GuiGraphics context, Font renderer, String text, int x, int y, int color) {
+	private void drawTextOnBar(GuiGraphicsExtractor context, Font renderer, String text, int x, int y, int color) {
 		int textWidth = renderer.width(text);
-		context.drawString(renderer, text, x - textWidth, y, color);
+		context.text(renderer, text, x - textWidth, y, color);
 	}
 
 
 	// Method to draw the coin bar
-	private void drawCoinBar(GuiGraphics context, Font renderer, Minecraft client) {
+	private void drawCoinBar(GuiGraphicsExtractor context, Font renderer, Minecraft client) {
 		Options settings = Options.getInstance();
 		if (!settings.hotBarConfig.showCoinsInHotBar) return;
 		BarPositioning positioning = calculateBarPositioning(client);
@@ -291,7 +302,7 @@ public class Pickaxe implements ModInitializer {
 		}
 
 		try {
-			String[] footer = ((PlayerHudListMixin) client.gui.getTabList()).getFooter().getString()
+			String[] footer = ((PlayerHudListMixin) client.gui.hud.getTabList()).getFooter().getString()
 					.split("\n");
 
 			// Get the coins from the footer
@@ -306,7 +317,7 @@ public class Pickaxe implements ModInitializer {
 	}
 
 	// Method to draw the forge status
-	private void drawForge(GuiGraphics context, Font renderer, Minecraft client) {
+	private void drawForge(GuiGraphicsExtractor context, Font renderer, Minecraft client) {
 		Options settings = Options.getInstance();
 
 		if (!settings.hotBarConfig.showForgeStatus) return;
@@ -318,7 +329,7 @@ public class Pickaxe implements ModInitializer {
 		}
 
 		try {
-			String[] footer = ((PlayerHudListMixin) client.gui.getTabList()).getFooter().getString()
+			String[] footer = ((PlayerHudListMixin) client.gui.hud.getTabList()).getFooter().getString()
 					.split("\n");
 
 			// Get the forge status from the footer
@@ -348,7 +359,7 @@ public class Pickaxe implements ModInitializer {
 
     public boolean readyPlayed = false;
 	public boolean nowPlayed = false;
-	private void drawMDT(GuiGraphics context, Font renderer) {
+	private void drawMDT(GuiGraphicsExtractor context, Font renderer) {
 
 		List<Component> texts = new ArrayList<>();
 		texts.add(Component.literal("Moon Door:").setStyle(Style.EMPTY.withColor(0x33CCFF)));
@@ -399,17 +410,21 @@ public class Pickaxe implements ModInitializer {
 			y = client.getWindow().getGuiScaledHeight() - client.font.lineHeight - 5;
 		}
 
-		context.drawString(renderer, ComponentUtils.formatList(texts, Component.literal(" ")), 5, y, CommonColors.WHITE);
+		context.text(renderer, ComponentUtils.formatList(texts, Component.literal(" ")), 5, y, CommonColors.WHITE);
 
 	}
 
 	private void register_callbacks() {
-		// @up keybind
-		KeyMapping upKeybind = KeyBindingHelper.registerKeyBinding(
-				new KeyMapping("key.pickaxe.up", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "category.pickaxe.keybinds"));
+		KeyMapping.Category CATEGORY = KeyMapping.Category.register(
+			Pickaxe.id("keybinds")
+		);
 
-		KeyMapping notesKeybind = KeyBindingHelper.registerKeyBinding(
-				new KeyMapping("key.pickaxe.notes", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, "category.pickaxe.keybinds")
+		// @up keybind
+		KeyMapping upKeybind = KeyMappingHelper.registerKeyMapping(
+				new KeyMapping("key.pickaxe.up", InputConstants.KEY_R, CATEGORY));
+
+		KeyMapping notesKeybind = KeyMappingHelper.registerKeyMapping(
+				new KeyMapping("key.pickaxe.notes", InputConstants.KEY_N, CATEGORY)
 		);
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -424,7 +439,7 @@ public class Pickaxe implements ModInitializer {
 			boolean foundRadBossBar = false;
 
 			//noinspection RedundantCast
-			for (LerpingBossEvent bar : ((IBossBarHudMixin) (Object) client.gui.getBossOverlay()).pickaxe_mod$getBossBars()
+			for (LerpingBossEvent bar : ((IBossBarHudMixin) (Object) client.gui.hud.getBossOverlay()).pickaxe_mod$getBossBars()
 					.values()) {
 				foundRadBossBar = Options.getInstance().XPBarType.detect(bar);
 			}
@@ -437,15 +452,9 @@ public class Pickaxe implements ModInitializer {
 			while (upKeybind.consumeClick()) {
 				client.player.connection.sendChat("@up");
 			}
-
-			if (notesKeybind.consumeClick()) {
-				notesKeybind.setDown(false); // prevent spam
-				noteEditor.flip();
-			}
 		});
 
-
-		HudRenderCallback.EVENT.register((context, tickDelta) -> {
+		HudElementRegistry.addFirst(Pickaxe.id("ui_text"), (context, tickDelta) -> {
 
 			Minecraft client = Minecraft.getInstance();
 			Font renderer = client.font; // ignore
@@ -481,10 +490,10 @@ public class Pickaxe implements ModInitializer {
 		});
 
 
-		ScreenEvents.AFTER_INIT.register(new ResourceLocation("pickaxe", "button"), (client, screen, scaledWidth, scaledHeight) -> {
+		ScreenEvents.AFTER_INIT.register(Pickaxe.id("button"), (client, screen, scaledWidth, scaledHeight) -> {
 			 	if (screen instanceof TitleScreen) {
 
-					final List<AbstractWidget> buttons = Screens.getButtons(screen);
+					final List<AbstractWidget> buttons = Screens.getWidgets(screen);
 
 					int index = 0;
 					int y = screen.height / 4 + 24;
@@ -501,7 +510,7 @@ public class Pickaxe implements ModInitializer {
 						y += 24;
 					}
 					if (index != -1) {
-						Screens.getButtons(screen).add(Button.builder(Component.literal("⛏"), (btn) -> {
+						Screens.getWidgets(screen).add(Button.builder(Component.literal("⛏"), (btn) -> {
 							LOGGER.info("Joining Pickaxe...");
 
 							Minecraft mc = Minecraft.getInstance();
@@ -509,7 +518,7 @@ public class Pickaxe implements ModInitializer {
 							ServerData serverInfo = new ServerData("DiamondFire", Constants.SERVER_IP, Type.OTHER);
 
 							Pickaxe.getInstance().connectButtonPressed = true; // Just in case java is odd, and connectButtonPressed = true is odd
-							ConnectScreen.startConnecting(screen, mc, address, serverInfo, false);
+							ConnectScreen.startConnecting(screen, mc, address, serverInfo, false, null);
 							
 
 						})
@@ -540,19 +549,21 @@ public class Pickaxe implements ModInitializer {
 
 	}
 
-	public void renderHotbarIcons(GuiGraphics context, int x, int y, ItemStack stack) {
+	public void renderHotbarIcons(GuiGraphicsExtractor context, int x, int y, ItemStack stack) {
 		Minecraft client = Minecraft.getInstance();
 		Options options = Options.getInstance();
 		if (this.isInPickaxe()) {
 			// Calculate the position for the text icon above the item icon
 			int textOffsetX = x + options.itemconfig.x;
 			int textOffsetY = y - options.itemconfig.y; // You can adjust the offset based on your preference
+			
+			CompoundTag bukkitValues = stack.get(DataComponents.CUSTOM_DATA).copyTag().getCompoundOrEmpty("PublicBukkitValues");
 
 			boolean debug = false;
 			//noinspection ConstantValue
 			if (debug) {
 				try {
-					Pickaxe.LOGGER.info(String.format("%s: %s", Objects.requireNonNull(stack.getTagElement("PublicBukkitValues")).getString("hypercube:id"), stack.getOrCreateTag().getAsString()));
+					Pickaxe.LOGGER.info(String.format("%s: %s", bukkitValues.getStringOr("hypercube:id", ""), stack.getComponents().toString()));
 				} catch (Exception ignored) {
 
 				}
@@ -560,14 +571,16 @@ public class Pickaxe implements ModInitializer {
 			// Draw the item quantity as text above the item icon
 			String text = "";
 			Color color = new Color(0xFFFFFF);
-			if (stack.getOrCreateTag().contains("PublicBukkitValues") && Options.getInstance().ShowLockIcon) {
-
-				if (Objects.requireNonNull(stack.getTagElement("PublicBukkitValues")).getDouble("hypercube:sanded") == 1.0d) {
+			if (!bukkitValues.isEmpty() && Options.getInstance().ShowLockIcon) {
+				
+				boolean isSanded = bukkitValues.getDoubleOr("hypercube:sanded", 0d) == 1.0d;
+				if (isSanded) {
 					text = "▒";
 					color = options.itemconfig.sanded_color;
 				}
 
-                switch ((int) Objects.requireNonNull(stack.getTagElement("PublicBukkitValues")).getDouble("hypercube:recomb")) {
+				int enhancedVal = bukkitValues.getIntOr("hypercube:recomb", 0);
+                switch (enhancedVal) {
                     case Constants.MANUAL_OVERCLOCK_VALUE, Constants.NATURAL_OVERCLOCK_VALUE -> {
                         text = "⛨";
 						color = options.itemconfig.overclocker_color;
@@ -578,13 +591,13 @@ public class Pickaxe implements ModInitializer {
                     }
                 }
 
-
-				if (Objects.requireNonNull(stack.getTagElement("PublicBukkitValues")).getFloat("hypercube:nodrop") == 1.0d) {
+				boolean isLocked = bukkitValues.getDoubleOr("hypercube:nodrop", 0) == 1.0d;
+				if (isLocked) {
 					text = "⚓";
 					color = new Color(0x808080);
 				}
 			}
-			context.drawString(client.font, text, textOffsetX, textOffsetY, color.getRGB(), false); // You can set the color (0xFFFFFF for white)
+			context.text(client.font, text, textOffsetX, textOffsetY, color.getRGB(), false); // You can set the color (0xFFFFFF for white)
 
 		}
 

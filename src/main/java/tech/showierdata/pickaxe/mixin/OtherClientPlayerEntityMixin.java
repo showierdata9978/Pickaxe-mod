@@ -1,10 +1,9 @@
 package tech.showierdata.pickaxe.mixin;
 
-
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.entity.ClientAvatarEntity;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,17 +14,17 @@ import tech.showierdata.pickaxe.Constants;
 import tech.showierdata.pickaxe.config.Options;
 import tech.showierdata.pickaxe.config.POI;
 
-@Mixin(PlayerRenderer.class)
+@Mixin(AvatarRenderer.class)
 public class OtherClientPlayerEntityMixin {
-    @Inject(method = "render(Lnet/minecraft/client/player/AbstractClientPlayer;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("HEAD"), cancellable = true)
-    private void pickaxe$render(@NotNull AbstractClientPlayer abstractClientPlayerEntity, float f, float g, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int i, CallbackInfo ci) {
+    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    private <AvatarlikeEntity extends Avatar & ClientAvatarEntity> void pickaxe$render(@NotNull AvatarlikeEntity entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
         if (!Options.getInstance().enable_poi) return;
 
-        if (abstractClientPlayerEntity.isLocalPlayer()) {
+        if (entity.isLocalInstanceAuthoritative()) {
             return;
         }
 
-        Vec3 pos = new Vec3(abstractClientPlayerEntity.getX(), abstractClientPlayerEntity.getY(), abstractClientPlayerEntity.getZ()).subtract(Constants.Spawn);
+        Vec3 pos = new Vec3(entity.getX(), entity.getY(), entity.getZ()).subtract(Constants.Spawn);
 
 
         for (POI j : Options.getInstance().pois) {
