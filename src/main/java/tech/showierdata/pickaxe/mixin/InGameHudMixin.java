@@ -19,12 +19,12 @@ import tech.showierdata.pickaxe.Pickaxe;
 public abstract class InGameHudMixin {
 
 
-    @Inject(method = "extractFood", at = @At("HEAD"))
+    @Inject(method = "extractFood", at = @At("HEAD"), cancellable = true)
     private void modifyHungerLoop(GuiGraphicsExtractor graphics, Player player, int yLineBase, int xRight, CallbackInfo ci) {
         if (Pickaxe.getInstance().isInPickaxe()) ci.cancel();
     }
 
-    @Inject(method = "extractAirBubbles", at = @At(value = "HEAD"))
+    @Inject(method = "extractAirBubbles", at = @At(value = "HEAD"), cancellable = true)
     private void modifyAirBar(GuiGraphicsExtractor graphics, Player player, int vehicleHearts, int yLineAir, int xRight, CallbackInfo ci) {
         if (Pickaxe.getInstance().isInPickaxe()) ci.cancel();
     }

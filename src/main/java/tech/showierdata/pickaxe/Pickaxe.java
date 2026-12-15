@@ -24,6 +24,7 @@ import net.minecraft.client.multiplayer.ServerData.Type;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.renderer.item.ItemModels;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -201,7 +202,8 @@ public class Pickaxe implements ModInitializer {
 		if (client.isLocalServer()) {
 			return false;
 		}
-
+		return true;
+		/*
 		// replay mod fix
 		if (Objects.isNull(client.getCurrentServer())) {
 			return false;
@@ -220,7 +222,7 @@ public class Pickaxe implements ModInitializer {
 		}
 
 		lastConnectedStatus = status;
-		return status;
+		return status; */
 	}
 
 	private void drawCords(GuiGraphicsExtractor context, Font renderer) {
@@ -302,9 +304,9 @@ public class Pickaxe implements ModInitializer {
 		}
 
 		try {
+			Pickaxe.LOGGER.debug(((PlayerHudListMixin) client.gui.hud.getTabList()).getFooter().getString());
 			String[] footer = ((PlayerHudListMixin) client.gui.hud.getTabList()).getFooter().getString()
 					.split("\n");
-
 			// Get the coins from the footer
 			String coins = '⛃' + footer[2].replaceAll("[^0-9.]", "");
 
@@ -557,7 +559,10 @@ public class Pickaxe implements ModInitializer {
 			int textOffsetX = x + options.itemconfig.x;
 			int textOffsetY = y - options.itemconfig.y; // You can adjust the offset based on your preference
 			
-			CompoundTag bukkitValues = stack.get(DataComponents.CUSTOM_DATA).copyTag().getCompoundOrEmpty("PublicBukkitValues");
+			CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+			if (customData == null) return; // Some items have no custom data
+			
+			CompoundTag bukkitValues = customData.copyTag().getCompoundOrEmpty("PublicBukkitValues");
 
 			boolean debug = false;
 			//noinspection ConstantValue
