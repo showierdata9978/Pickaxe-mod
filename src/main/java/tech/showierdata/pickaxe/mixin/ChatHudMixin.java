@@ -3,7 +3,14 @@ package tech.showierdata.pickaxe.mixin;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.function.Function;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.client.multiplayer.chat.GuiMessageSource;
+import net.minecraft.client.multiplayer.chat.GuiMessageTag;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MessageSignature;
 
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -12,50 +19,37 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import net.minecraft.text.Text;
 import tech.showierdata.pickaxe.config.MsgStackConfig;
 import tech.showierdata.pickaxe.config.Options;
 import tech.showierdata.pickaxe.server.Regexps;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.client.gui.hud.ChatHudLine;
-import net.minecraft.client.gui.hud.MessageIndicator;
-import net.minecraft.network.message.MessageSignatureData;
 
-@Mixin(ChatHud.class)
+@Mixin(ChatComponent.class)
 public abstract class ChatHudMixin {
     @Unique
-    private Text prevText = null;
+    private Component prevText = null;
     @Unique
     private int count = 1;
 
     @Shadow
     @Final
-    private List<ChatHudLine> messages;
+    private List<GuiMessage> allMessages;
 
     @Shadow
-    public abstract void reset();
+    public abstract void rescaleChat();
 
     
     @ModifyVariable(
-        method = "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;ILnet/minecraft/client/gui/hud/MessageIndicator;Z)V",
+        method = "addMessageToDisplayQueue",
         at = @At("HEAD"),
         argsOnly = true
     )
-    private Text stackMessages(Text message, Text parameterMessage, MessageSignatureData data, int ticks, MessageIndicator indicator, boolean refreshing) {
+    private GuiMessage stackMessages(final GuiMessage message) {
         if (!Options.getInstance().msgStackConfig.enabled) return message;
-        
-        /*
-         * If we are refreshing, it's probably our own doing
-         * Don't want to cause and infinite loop :O
-         */
-        if (refreshing) return message;
 
         // Timestamps are removed to compare texts (otherwise none would match)
-        Text withoutTimestamps = Regexps.removeTimestamps(message);
+        Component withoutTimestamps = Regexps.removeTimestamps(message.content());
 
-        Text prevMessage = prevText;
+        Component prevMessage = prevText;
         prevText = withoutTimestamps;
 
         // Return if this is new message.
@@ -68,28 +62,34 @@ public abstract class ChatHudMixin {
         MsgStackConfig stack = Options.getInstance().msgStackConfig;
 
         // Iterate and remove
-        ListIterator<ChatHudLine> iterator = messages.listIterator();
+        ListIterator<GuiMessage> iterator = allMessages.listIterator();
         while (iterator.hasNext()) {
-            ChatHudLine chatHudLine = iterator.next();
+            GuiMessage chatHudLine = iterator.next();
 
             // Undo changes
-            Text contentWithoutOccurrences = stack.removeStackMods(chatHudLine.content());
-            Text textWithoutOccurrences = stack.removeStackMods(message);
+            Component contentWithoutOccurrences = stack.removeStackMods(chatHudLine.content());
+            Component textWithoutOccurrences = stack.removeStackMods(message.content());
 
             // Test if they are equal
             if (contentWithoutOccurrences.equals(textWithoutOccurrences)) {
                 iterator.remove();
-                reset();
+                rescaleChat();
 
                 break; // Found the instance, we're done here
             }
         }
 
         this.count++;
-        return message.copy().append(" " + stack.getBorderString(count));
+        return new GuiMessage(
+            message.addedTime(), 
+            message.content().copy().append(" " + stack.getBorderString(count)),
+            message.signature(),
+            message.source(),
+            message.tag()
+        );
     }
 
-    @Inject(method = "clear", at = @At("RETURN"))
+    @Inject(method = "clearMessages", at = @At("RETURN"))
     private void onClear(boolean clearHistory, CallbackInfo info) {
         prevText = null;
         count = 1;

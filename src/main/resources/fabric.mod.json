@@ -28,13 +28,12 @@
 		"pickaxe.mixins.json"
 	],
 	"depends": {
-		"fabricloader": ">=0.15.11",
+		"fabricloader": ">=0.20.1",
 		"java": ">=17",
-		"minecraft": "~1.20.4",
+		"minecraft": ">=26",
 
-		"fabric-api": "*",
-		"yet_another_config_lib_v3": "*",
-		"imguimc": "1.20.4-1.0.7"
+		"fabric-api": "0.169.4",
+		"yet_another_config_lib_v3": "3.9.12"
 	},
 	"suggests": {
 		"code-client": "*"
