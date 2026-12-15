@@ -40,7 +40,7 @@ public class ExperienceBarMixin{
         allow = 1)
     void swapIcons(GuiGraphicsExtractor context, RenderPipeline pipeline, Identifier ICONS, int spriteWidth, int SpriteHeight, int u, int v, int x, int y, int width, int height, Operation<Void> original) {
         if (!Pickaxe.getInstance().isInPickaxe()) {
-            original.call(pipeline, ICONS, spriteWidth, SpriteHeight, u, v, x, y, width, height);
+            original.call(context, pipeline, ICONS, spriteWidth, SpriteHeight, u, v, x, y, width, height);
             return;
         }
         renderNewExperienceBar(context, x, y, width, false);
