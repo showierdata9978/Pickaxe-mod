@@ -32,8 +32,8 @@
 		"java": ">=17",
 		"minecraft": ">=26",
 
-		"fabric-api": "*",
-		"yet_another_config_lib_v3": "*"
+		"fabric-api": "0.169.4",
+		"yet_another_config_lib_v3": "3.9.12"
 	},
 	"suggests": {
 		"code-client": "*"

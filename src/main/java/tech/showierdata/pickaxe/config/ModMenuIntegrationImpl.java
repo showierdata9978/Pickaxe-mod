@@ -155,6 +155,12 @@ public class ModMenuIntegrationImpl implements ModMenuApi  {
 						.controller(ColorControllerBuilder::create)
 						.build()
 				)
+				.option(Option.<Color>createBuilder()
+						.name(Component.literal("Item locked Icon Color"))
+						.binding(new Color(0x808080), () -> Options.getInstance().itemconfig.lock_color, e -> Options.getInstance().itemconfig.lock_color = e)
+						.controller(ColorControllerBuilder::create)
+						.build()
+				)
 				.build()
 		);
 	}

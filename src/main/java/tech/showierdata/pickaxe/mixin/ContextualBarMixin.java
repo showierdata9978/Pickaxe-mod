@@ -37,12 +37,12 @@ public interface ContextualBarMixin {
     private static int changeLevelColor(int prev) {
         if (!Pickaxe.getInstance().isInPickaxe()) return prev;
         return switch (Options.getInstance().XPBarType) {
-            case O2 -> 0x33CCFF;
+            case O2 -> 0xFF33CCFF;
             case Depth -> {
-                if (Pickaxe.getInstance().rel_spawn.y < -30) yield 0xCC33FF;
-                yield 0xFF0000;
+                if (Pickaxe.getInstance().rel_spawn.y < -30) yield 0xFFCC33FF;
+                yield 0xFFFF0000;
             }
-            case Suit_Charge -> 0xFFCC00;
+            case Suit_Charge -> 0xFFFFCC00;
             default -> prev;
         };
     }

@@ -246,7 +246,7 @@ public class Pickaxe implements ModInitializer {
 			for (int i = 0; i < lines.length; i++) {
 				String line = lines[i];
 				int y = 3 + (i * (renderer.lineHeight + 1));
-				context.text(renderer, line, x - 3, y, 0xFFFFFF);
+				context.text(renderer, line, x - 3, y, CommonColors.WHITE);
 			}
 	}
 
@@ -304,17 +304,16 @@ public class Pickaxe implements ModInitializer {
 		}
 
 		try {
-			Pickaxe.LOGGER.debug(((PlayerHudListMixin) client.gui.hud.getTabList()).getFooter().getString());
 			String[] footer = ((PlayerHudListMixin) client.gui.hud.getTabList()).getFooter().getString()
 					.split("\n");
 			// Get the coins from the footer
 			String coins = '⛃' + footer[2].replaceAll("[^0-9.]", "");
 
-			drawTextOnBar(context, renderer, coins, positioning.xhpRight, positioning.ybottom, 0xFFFF00);
+			drawTextOnBar(context, renderer, coins, positioning.xhpRight, positioning.ybottom, CommonColors.YELLOW);
 		} catch (Exception e) {
 			// Handle exception
 			String coins = "⛃0 (Error)";
-			drawTextOnBar(context, renderer, coins, positioning.xhpRight, positioning.ybottom, 0xFFFF00);
+			drawTextOnBar(context, renderer, coins, positioning.xhpRight, positioning.ybottom, CommonColors.YELLOW);
 		}
 	}
 
@@ -342,18 +341,18 @@ public class Pickaxe implements ModInitializer {
 			String forge = footer[forgePos].replaceAll("(Forge:|remaining)? *", "");
 
 			int forgeColor = switch (forge) {
-				case "Ready" -> 0x00FF00;
-				case "FINISHED" -> 0x11DD11;
-				default -> 0xaaaaaa;
+				case "Ready" -> 0xFF00FF00;
+				case "FINISHED" -> 0xFF11DD11;
+				default -> 0xFFaaaaaa;
 			};
 			drawTextOnBar(context, renderer, forge, positioning.xhpRight, positioning.ybottom, forgeColor);
 
 			String tag = "Forge: ";
-			drawTextOnBar(context, renderer, tag, positioning.xhpRight - renderer.width(forge), positioning.ybottom, 0xFFFFFF);
+			drawTextOnBar(context, renderer, tag, positioning.xhpRight - renderer.width(forge), positioning.ybottom, CommonColors.WHITE);
 		} catch (Exception e) {
 			// Handle exception
 			String forge = "Forge: ERROR";
-			drawTextOnBar(context, renderer, forge, positioning.xhpRight, positioning.ybottom, 0xFF0000);
+			drawTextOnBar(context, renderer, forge, positioning.xhpRight, positioning.ybottom, CommonColors.RED);
 		}
 	}
 
@@ -599,7 +598,7 @@ public class Pickaxe implements ModInitializer {
 				boolean isLocked = bukkitValues.getDoubleOr("hypercube:nodrop", 0) == 1.0d;
 				if (isLocked) {
 					text = "⚓";
-					color = new Color(0x808080);
+					color = options.itemconfig.lock_color;
 				}
 			}
 			context.text(client.font, text, textOffsetX, textOffsetY, color.getRGB(), false); // You can set the color (0xFFFFFF for white)

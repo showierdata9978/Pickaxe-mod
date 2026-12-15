@@ -9,6 +9,7 @@ import tech.showierdata.pickaxe.Pickaxe;
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.Field;
 
 public class Options {
 	public boolean enabled = true;
@@ -58,8 +59,15 @@ public class Options {
 			try {
 				String data = new String(Files.toByteArray(file));
 
-
+				Options defaults = new Options();
 				Options options = mapper.readValue(data, Options.class);
+				for (Field field : defaults.getClass().getDeclaredFields()) {
+					try {
+						if (field.get(options) == null) {
+							field.set(options, field.get(defaults));
+						}
+					} catch (Exception e) {} // Ignore
+				}
 
 				Options.setInstance(options);
 

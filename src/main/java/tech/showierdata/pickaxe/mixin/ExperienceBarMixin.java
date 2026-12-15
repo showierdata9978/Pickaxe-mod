@@ -27,9 +27,9 @@ public class ExperienceBarMixin{
     void swapIcons(GuiGraphicsExtractor context, RenderPipeline pipeline, Identifier ICONS, int x, int y, int width, int height, Operation<Void> original) {
         if (!Pickaxe.getInstance().isInPickaxe()) {
             original.call(context, pipeline, ICONS, x, y, width, height);
-        } else {
-            renderNewExperienceBar(context, x, y, width, true);
+            return;
         }
+        renderNewExperienceBar(context, x, y, width, true);
     }
 
     @WrapOperation(method = "extractBackground",
@@ -41,9 +41,9 @@ public class ExperienceBarMixin{
     void swapIcons(GuiGraphicsExtractor context, RenderPipeline pipeline, Identifier ICONS, int spriteWidth, int SpriteHeight, int u, int v, int x, int y, int width, int height, Operation<Void> original) {
         if (!Pickaxe.getInstance().isInPickaxe()) {
             original.call(pipeline, ICONS, spriteWidth, SpriteHeight, u, v, x, y, width, height);
-        } else {
-            renderNewExperienceBar(context, x, y, width, false);
+            return;
         }
+        renderNewExperienceBar(context, x, y, width, false);
     }
 
     @Unique
